@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scarlet Hub</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#1e1e1e" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      font-family: "Comic Sans MS", "Comic Sans", cursive, sans-serif !important;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --scarlet-accent: #e07a82;
+      --scarlet-strong: #dc2626;
+      --panel-bg: #242424;
+      --card-bg: #323232;
+      --row-bg: #2a2a2a;
+      --text-main: #f3f4f6;
+      --side-btn-opacity: 0.35;
+      --clock-opacity: 0.85;
+      --clock-scale: 1;
+      --search-opacity: 0.85;
+      --shortcuts-opacity: 0.85;
+    }
+
+    body.theme-light {
+      --panel-bg: #e5e5e5;
+      --card-bg: #d4d4d4;
+      --row-bg: #dcdcdc;
+      --text-main: #18181b;
+    }
+
+    body {
+      margin: 0;
+      background-color: #141414;
+      color: var(--text-main);
+      transition: background-color 0.25s ease;
+    }
+
+    /* Layer sfondi a piena risoluzione nativa (Immagine / Video / YouTube) */
+    #bg-media-container {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #bg-image-player,
+    #bg-video-player {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      image-rendering: high-quality;
+    }
+
+    #bg-yt-iframe {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100vw;
+      height: 56.25vw;
+      min-height: 100vh;
+      min-width: 177.77vh;
+      transform: translate(-50%, -50%);
+      border: 0;
+      pointer-events: none;
+    }
+
+    #bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 12, 14, 0.45);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    body.theme-light #bg-overlay {
+      background: rgba(245, 245, 245, 0.40);
+    }
+
+    /* Bottoni laterali minimal (+ e ingranaggio) */
+    .floating-tool-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: #232323;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--scarlet-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: var(--side-btn-opacity);
+      transition: opacity 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .floating-tool-btn:hover {
+      opacity: 1 !important;
+      border-color: var(--scarlet-accent);
+      transform: scale(1.04);
+    }
+
+    /* Drawer laterali */
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: 310px;
+      max-width: 92vw;
+      background: var(--panel-bg);
+      z-index: 50;
+      overflow-y: auto;
+      padding: 12px;
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.65);
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+    }
+
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+
+    .side-drawer::-webkit-scrollbar {
+      width: 5px;
+    }
+    .side-drawer::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 4px;
+    }
+
+    /* Sezioni impostazioni */
+    .cfg-section {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .cfg-title {
+      color: var(--scarlet-accent);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .cfg-row {
+      background: var(--row-bg);
+      border-radius: 9px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .cfg-sub-pill {
+      background: var(--row-bg);
+      border-radius: 9px;
+      padding: 7px 14px;
+      margin: 8px auto 0 auto;
+      width: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .scarlet-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 2px solid var(--scarlet-accent);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .scarlet-check:checked {
+      background: var(--scarlet-accent);
+    }
+
+    .scarlet-radio {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #e5e7eb;
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .scarlet-radio:checked {
+      border-color: var(--scarlet-accent);
+      background: radial-gradient(circle, var(--scarlet-accent) 45%, transparent 52%);
+    }
+
+    .slider-box {
+      background: var(--row-bg);
+      border-radius: 9px;
+      padding: 8px 12px 10px 12px;
+      margin-top: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slider-big-num {
+      position: absolute;
+      right: 10px;
+      top: 2px;
+      font-size: 32px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    body.theme-light .slider-big-num {
+      color: rgba(0, 0, 0, 0.1);
+    }
+
+    .scarlet-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: #1c1c1c;
+      outline: none;
+      margin-top: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .scarlet-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--scarlet-accent);
+      cursor: pointer;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Media Thumb */
+    .media-thumb {
+      position: relative;
+      height: 74px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #181818;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .media-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .media-thumb:hover img {
+      transform: scale(1.04);
+      filter: brightness(0.45);
+    }
+
+    .media-overlay-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      user-select: none;
+    }
+
+    .media-thumb:hover .media-overlay-label {
+      opacity: 1;
+    }
+
+    .add-media-btn {
+      width: 100%;
+      background: #3a3a3a;
+      color: var(--scarlet-accent);
+      font-weight: 800;
+      font-size: 16px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      margin-top: 8px;
+    }
+
+    .add-media-btn:hover {
+      background: #464646;
+    }
+
+    .hub-card {
+      background: rgba(30, 30, 32, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(224, 122, 130, 0.25);
+    }
+    body.theme-light .hub-card {
+      background: rgba(240, 240, 242, 0.85);
+      border-color: rgba(220, 38, 38, 0.3);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Contenitore Sfondi Dinamici a Risoluzione Originale -->
+  <div id="bg-media-container">
+    <img id="bg-image-player" class="hidden" alt="" />
+    <video id="bg-video-player" class="hidden" autoplay loop muted playsinline></video>
+    <iframe id="bg-yt-iframe" class="hidden" allow="autoplay; encrypted-media"></iframe>
+  </div>
+  <div id="bg-overlay"></div>
+
+  <!-- Header -->
+  <header class="bg-black/65 backdrop-blur-md border-b border-white/10 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-3 h-3 rounded-full bg-red-600 shadow-[0_0_10px_#dc2626] animate-pulse"></div>
+      <h1 class="text-xl font-bold tracking-wide" style="color: var(--scarlet-accent);">SCARLET <span class="text-stone-400 font-normal text-sm">HUB</span></h1>
+    </div>
+
+    <div id="header-clock-wrap" style="opacity: var(--clock-opacity); transform: scale(var(--clock-scale));" class="text-right">
+      <div id="clock-time-top" class="text-lg font-bold leading-none" style="color: var(--scarlet-accent);"></div>
+      <div id="clock-date-top" class="text-[11px] text-stone-400 mt-0.5"></div>
+    </div>
+  </header>
+
+  <!-- Navigazione Tab -->
+  <nav class="flex bg-black/40 backdrop-blur-sm border-b border-white/10 px-4">
+    <button onclick="switchTab('assistente')" id="tab-assistente" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2" style="border-color: var(--scarlet-accent); color: var(--scarlet-accent);">Assistente</button>
+    <button onclick="switchTab('relazioni')" id="tab-relazioni" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-stone-400 hover:text-stone-200">Relazioni</button>
+    <button onclick="switchTab('progetti')" id="tab-progetti" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-stone-400 hover:text-stone-200">Progetti</button>
+  </nav>
+
+  <!-- Contenuto Principale -->
+  <main class="flex-1 p-5 max-w-4xl w-full mx-auto pb-28">
+
+    <!-- OROLOGIO CENTRALE -->
+    <div id="center-clock-wrap" class="hidden text-center my-4 select-none" style="opacity: var(--clock-opacity); transform: scale(var(--clock-scale));">
+      <div id="clock-time-center" class="text-5xl font-bold tracking-wider" style="color: var(--scarlet-accent);"></div>
+      <div id="clock-date-center" class="text-sm text-stone-300 mt-1"></div>
+    </div>
+
+    <!-- SEZIONE 1: ASSISTENTE VOCALE & COMANDI -->
+    <section id="sec-assistente" class="space-y-5">
+      <div class="hub-card rounded-2xl p-6 text-center space-y-4 shadow-xl">
+        <button id="mic-btn" onclick="avviaRiconoscimentoVocale()" class="w-20 h-20 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold shadow-lg shadow-red-600/30 transition transform active:scale-95 mx-auto flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </button>
+        <p id="mic-status" class="text-sm text-stone-300">Tocca il microfono per parlare con Scarlet</p>
+
+        <div id="searchbar-wrap" style="opacity: var(--search-opacity);" class="flex gap-2 max-w-lg mx-auto transition-opacity">
+          <input id="cmd-input" type="text" placeholder="Scrivi un comando per Scarlet..." class="flex-1 bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 placeholder-stone-400 focus:outline-none focus:border-red-500" onkeydown="if(event.key==='Enter') inviaComandoTesto()" />
+          <button onclick="inviaComandoTesto()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Invia</button>
+        </div>
+
+        <div id="risposta-box" class="hidden bg-black/70 border border-red-500/40 rounded-xl p-3.5 text-left text-sm" style="color: var(--scarlet-accent);"></div>
+      </div>
+
+      <div id="shortcuts-wrap" style="opacity: var(--shortcuts-opacity);" class="grid grid-cols-2 sm:grid-cols-4 gap-3 transition-opacity">
+        <button data-sc="spotify" onclick="inviaComandoRapido('apri spotify')" class="sc-item hub-card hover:border-red-500/70 p-3.5 rounded-xl text-xs font-bold transition">Apri Spotify</button>
+        <button data-sc="discord" onclick="inviaComandoRapido('apri discord sul secondo schermo')" class="sc-item hub-card hover:border-red-500/70 p-3.5 rounded-xl text-xs font-bold transition">Discord Schermo 2</button>
+        <button data-sc="update" onclick="inviaComandoRapido('controlla aggiornamenti')" class="sc-item hub-card hover:border-red-500/70 p-3.5 rounded-xl text-xs font-bold transition">Aggiornamenti PC</button>
+        <button data-sc="lock" onclick="inviaComandoRapido('blocca il pc')" class="sc-item hub-card hover:border-red-500/70 p-3.5 rounded-xl text-xs font-bold text-red-400 transition">Blocca PC</button>
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: RELAZIONI SCOLASTICHE -->
+    <section id="sec-relazioni" class="hidden space-y-5">
+      <div class="hub-card rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold" style="color: var(--scarlet-accent);">Genera Nuova Relazione (.docx)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select id="rel-materia" class="bg-black/65 border border-white/15 rounded-xl px-3 py-2.5 text-sm text-stone-100 focus:outline-none">
+            <option value="sistemi">Sistemi Automatici</option>
+            <option value="elettronica">Elettronica</option>
+            <option value="tpse">TPSE</option>
+          </select>
+          <input id="rel-argomento" type="text" placeholder="Argomento (es. rifasamento trifase)" class="sm:col-span-2 bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none" />
+        </div>
+        <button id="btn-gen-rel" onclick="generaRelazione()" class="w-full sm:w-auto bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Genera Documento Word</button>
+      </div>
+
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-stone-300 uppercase tracking-wider">Archivio Relazioni</h3>
+        <div id="lista-relazioni" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 3: ARCHIVIO PROGETTI -->
+    <section id="sec-progetti" class="hidden space-y-5">
+      <div class="hub-card rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold" style="color: var(--scarlet-accent);">Salva Nuovo Progetto / Appunto</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="proj-nome" type="text" placeholder="Nome progetto (es. Circuito Arduino LED)" class="bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none" />
+          <input id="proj-cat" type="text" placeholder="Categoria (es. Arduino, PC, Scuola)" class="bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none" />
+        </div>
+        <textarea id="proj-note" rows="3" placeholder="Componenti, link, codice o appunti del progetto..." class="w-full bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none"></textarea>
+        <button onclick="salvaProgetto()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Salva nell'Archivio</button>
+      </div>
+
+      <div id="lista-progetti" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+  </main>
+
+  <!-- BOTTONI FLOTTANTI IN BASSO A DESTRA (+ SFONDI E INGRANAGGIO IMPOSTAZIONI) -->
+  <div class="fixed bottom-4 right-4 flex flex-col gap-2 z-40">
+    <button onclick="toggleDrawer('drawer-media')" title="Sfondi" class="floating-tool-btn">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
+    </button>
+
+    <button onclick="toggleDrawer('drawer-settings')" title="Impostazioni" class="floating-tool-btn">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- BACKDROP -->
+  <div id="drawer-backdrop" onclick="chiudiTuttiDrawer()" class="hidden fixed inset-0 bg-black/40 z-40"></div>
+
+  <!-- DRAWER 1: IMPOSTAZIONI -->
+  <aside id="drawer-settings" class="side-drawer">
+
+    <!-- DATE & TIME -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">DATE &amp; TIME</span>
+        <input id="cfg-dt-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-row">
+        <span>time (it-IT):</span>
+        <input id="cfg-dt-time" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-sub-pill">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>12 Hour:</span>
+          <input type="radio" name="hourfmt" value="12" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>24 Hour:</span>
+          <input type="radio" name="hourfmt" value="24" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+
+      <div class="cfg-sub-pill justify-between">
+        <span>show date:</span>
+        <input id="cfg-dt-date" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-row">
+        <span>center clock:</span>
+        <input id="cfg-dt-center" type="checkbox" class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">opacity:</div>
+        <div id="num-dt-opacity" class="slider-big-num">85</div>
+        <input id="cfg-dt-opacity" type="range" min="10" max="100" value="85" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">size:</div>
+        <div id="num-dt-size" class="slider-big-num">100</div>
+        <input id="cfg-dt-size" type="range" min="60" max="160" value="100" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+    </div>
+
+    <!-- SEARCHBAR -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">SEARCHBAR</span>
+        <input id="cfg-sb-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">opacity:</div>
+        <div id="num-sb-opacity" class="slider-big-num">85</div>
+        <input id="cfg-sb-opacity" type="range" min="15" max="100" value="85" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+    </div>
+
+    <!-- SHORTCUTS -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">SHORTCUTS</span>
+        <input id="cfg-sc-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-sub-pill w-full">
+        <label class="flex items-center gap-1 cursor-pointer">
+          <span>top</span>
+          <input type="radio" name="scmode" value="top" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1 cursor-pointer">
+          <span>manual</span>
+          <input type="radio" name="scmode" value="manual" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1 cursor-pointer">
+          <span>both</span>
+          <input type="radio" name="scmode" value="both" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">opacity:</div>
+        <div id="num-sc-opacity" class="slider-big-num">85</div>
+        <input id="cfg-sc-opacity" type="range" min="15" max="100" value="85" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-row">
+        <span>show blacklist</span>
+        <input id="cfg-sc-blacklist" type="checkbox" class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+    </div>
+
+    <!-- AUTO THEME -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">AUTO THEME</span>
+        <input id="cfg-at-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-sub-pill">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>dark:</span>
+          <input type="radio" name="thememode" value="dark" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>light:</span>
+          <input type="radio" name="thememode" value="light" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+
+      <div class="cfg-sub-pill">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>average:</span>
+          <input type="radio" name="colortone" value="average" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>complementary:</span>
+          <input type="radio" name="colortone" value="complementary" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+    </div>
+
+    <!-- MISCELLANEOUS -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">MISCELLANEOUS</span>
+      </div>
+
+      <div class="slider-box border border-[#e07a82]/50">
+        <div class="text-xs font-bold">side button opacity:</div>
+        <div id="num-side-opacity" class="slider-big-num">35</div>
+        <input id="cfg-side-opacity" type="range" min="10" max="100" value="35" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-row">
+        <span>browser voice:</span>
+        <input id="cfg-voice-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <button onclick="apriSelettoreMedia()" class="add-media-btn">
+        add media
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- DRAWER 2: SFONDI / MEDIA -->
+  <aside id="drawer-media" class="side-drawer flex flex-col justify-between" style="width: 280px;">
+    <div class="flex items-center justify-between text-xs text-stone-400 pb-2">
+      <span>Click: apply • Tasto destro: delete</span>
+      <button onclick="resetSfondo()" class="text-[#e07a82] hover:underline font-bold">reset</button>
+    </div>
+
+    <div class="flex-1"></div>
+
+    <div class="space-y-2.5 pt-3">
+      <div id="media-grid" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
+      <button onclick="apriSelettoreMedia()" class="add-media-btn">
+        add media
+      </button>
+    </div>
+  </aside>
+
+  <!-- POPUP SCELTA SORGENTE "ADD MEDIA" -->
+  <div id="modal-add-media" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+    <div class="bg-[#242424] border border-[#e07a82]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h3 class="text-base font-bold uppercase" style="color: var(--scarlet-accent);">add media (Qualità Originale)</h3>
+        <button onclick="chiudiSelettoreMedia()" class="text-stone-400 hover:text-red-400 font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5">
+        <button onclick="document.getElementById('media-file-input').click()" class="bg-[#323232] hover:bg-[#3d3d3d] border border-white/10 rounded-xl p-3 text-left flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold" style="color: var(--scarlet-accent);">1. File dal dispositivo</div>
+            <div class="text-xs text-stone-400">Immagine o Video 1080p/4K salvati senza compressione</div>
+          </div>
+          <span class="text-lg">📁</span>
+        </button>
+
+        <button onclick="mostraBoxYoutube()" class="bg-[#323232] hover:bg-[#3d3d3d] border border-white/10 rounded-xl p-3 text-left flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold" style="color: var(--scarlet-accent);">2. URL di YouTube</div>
+            <div class="text-xs text-stone-400">Sfondo animato HD da link video YouTube</div>
+          </div>
+          <span class="text-lg">▶️</span>
+        </button>
+
+        <button onclick="caricaLibreriaWallpaperEngine()" class="bg-[#323232] hover:bg-[#3d3d3d] border border-white/10 rounded-xl p-3 text-left flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold" style="color: var(--scarlet-accent);">3. Wallpaper Engine (Steam)</div>
+            <div class="text-xs text-stone-400">Estrae automaticamente i file video/immagini HD</div>
+          </div>
+          <span class="text-lg">⚙️</span>
+        </button>
+      </div>
+
+      <input id="media-file-input" type="file" accept="image/*,video/mp4,video/webm,video/x-matroska" class="hidden" onchange="aggiungiMediaLocale(event)" />
+
+      <!-- Box Input YouTube -->
+      <div id="box-youtube-input" class="hidden bg-[#1b1b1b] p-3 rounded-xl space-y-2 border border-white/10">
+        <label class="text-xs font-bold text-stone-300 block">Incolla il link di YouTube:</label>
+        <div class="flex gap-2">
+          <input id="yt-url-field" type="text" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 bg-[#2a2a2a] border border-white/15 rounded-lg px-3 py-2 text-xs text-stone-100 focus:outline-none" />
+          <button onclick="aggiungiSfondoYoutube()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs">apply</button>
+        </div>
+      </div>
+
+      <!-- Box Libreria Wallpaper Engine -->
+      <div id="box-we-library" class="hidden bg-[#1b1b1b] p-3 rounded-xl space-y-2 border border-white/10">
+        <div id="we-status" class="text-xs text-stone-400">Scansione libreria Wallpaper Engine...</div>
+        <div id="we-grid" class="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleDrawer(id) {
+      const target = document.getElementById(id);
+      const isOpen = target.classList.contains('open');
+      chiudiTuttiDrawer();
+      if (!isOpen) {
+        target.classList.add('open');
+        document.getElementById('drawer-backdrop').classList.remove('hidden');
+        if (id === 'drawer-media') renderMediaGrid();
+      }
+    }
+
+    function chiudiTuttiDrawer() {
+      document.getElementById('drawer-settings').classList.remove('open');
+      document.getElementById('drawer-media').classList.remove('open');
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+    }
+
+    function apriSelettoreMedia() {
+      document.getElementById('box-youtube-input').classList.add('hidden');
+      document.getElementById('box-we-library').classList.add('hidden');
+      document.getElementById('modal-add-media').classList.remove('hidden');
+    }
+
+    function chiudiSelettoreMedia() {
+      document.getElementById('modal-add-media').classList.add('hidden');
+    }
+
+    function mostraBoxYoutube() {
+      document.getElementById('box-we-library').classList.add('hidden');
+      document.getElementById('box-youtube-input').classList.remove('hidden');
+    }
+
+    // --- MOTORE SFONDI AD ALTA RISOLUZIONE NATIVA ---
+    let deleteModeIdx = null;
+
+    function applicaMediaOggetto(item) {
+      const imgEl = document.getElementById('bg-image-player');
+      const videoEl = document.getElementById('bg-video-player');
+      const ytEl = document.getElementById('bg-yt-iframe');
+
+      imgEl.classList.add('hidden');
+      imgEl.removeAttribute('src');
+      videoEl.classList.add('hidden');
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      ytEl.classList.add('hidden');
+      ytEl.src = '';
+
+      if (!item) {
+        localStorage.removeItem('scarlet_bg_obj');
+        return;
+      }
+
+      if (item.tipo === 'youtube') {
+        ytEl.src = `https://www.youtube.com/embed/${item.ytId}?autoplay=1&mute=1&controls=0&loop=1&playlist=${item.ytId}&playsinline=1&showinfo=0&rel=0&vq=hd1080`;
+        ytEl.classList.remove('hidden');
+      } else if (item.tipo === 'video') {
+        videoEl.src = item.url;
+        videoEl.classList.remove('hidden');
+        videoEl.play().catch(() => {});
+      } else {
+        imgEl.src = item.url;
+        imgEl.classList.remove('hidden');
+      }
+
+      try {
+        localStorage.setItem('scarlet_bg_obj', JSON.stringify(item));
+      } catch (e) {}
+    }
+
+    function resetSfondo() {
+      applicaMediaOggetto(null);
+    }
+
+    function salvaNellaListaMedia(item) {
+      let lista = JSON.parse(localStorage.getItem('scarlet_media_list_v2') || '[]');
+      lista = lista.filter(x => x.url !== item.url);
+      lista.unshift(item);
+      if (lista.length > 15) lista.pop();
+      localStorage.setItem('scarlet_media_list_v2', JSON.stringify(lista));
+      renderMediaGrid();
+    }
+
+    // 1. Carica file su server locale in qualità 100% originale
+    async function aggiungiMediaLocale(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res = await fetch('/api/upload_sfondo', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.ok) {
+          applicaMediaOggetto(data.item);
+          salvaNellaListaMedia(data.item);
+          chiudiSelettoreMedia();
+        } else {
+          alert(data.errore || 'Errore durante il caricamento del file.');
+        }
+      } catch (e) {
+        alert('Server locale non raggiungibile per salvare il file.');
+      }
+      event.target.value = '';
+    }
+
+    // 2. YouTube URL
+    function estraiIdYoutube(url) {
+      const reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+      const match = url.match(reg);
+      return match ? match[1] : null;
+    }
+
+    function aggiungiSfondoYoutube() {
+      const raw = document.getElementById('yt-url-field').value.trim();
+      const ytId = estraiIdYoutube(raw);
+      if (!ytId) return alert('Link YouTube non valido!');
+      const item = {
+        tipo: 'youtube',
+        ytId: ytId,
+        url: raw,
+        thumb: `https://img.youtube.com/vi/${ytId}/maxresdefault.jpg`,
+        titolo: 'YouTube HD'
+      };
+      applicaMediaOggetto(item);
+      salvaNellaListaMedia(item);
+      document.getElementById('yt-url-field').value = '';
+      chiudiSelettoreMedia();
+    }
+
+    // 3. Libreria Wallpaper Engine (Steam)
+    async function caricaLibreriaWallpaperEngine() {
+      document.getElementById('box-youtube-input').classList.add('hidden');
+      const box = document.getElementById('box-we-library');
+      const status = document.getElementById('we-status');
+      const grid = document.getElementById('we-grid');
+      box.classList.remove('hidden');
+      status.textContent = 'Scansione file HD nella libreria Steam Workshop...';
+      grid.innerHTML = '';
+
+      try {
+        const res = await fetch('/api/wallpaper_engine');
+        const data = await res.json();
+        if (!data.ok || !data.wallpapers.length) {
+          status.textContent = data.errore || 'Nessun wallpaper trovato nella libreria Steam.';
+          return;
+        }
+        status.textContent = `Trovati ${data.wallpapers.length} wallpaper (i file HD nativi sono in cima):`;
+        grid.innerHTML = data.wallpapers.map(w => `
+          <div class="media-thumb" onclick='selezionaDaWallpaperEngine(${JSON.stringify(w)})'>
+            <img src="${w.thumb}" />
+            <span class="absolute top-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded ${w.hd ? 'bg-emerald-600 text-white' : 'bg-amber-600/90 text-white'}">
+              ${w.hd ? (w.tipo === 'video' ? 'VIDEO HD' : 'IMG HD') : 'SOLO PREVIEW'}
+            </span>
+            <div class="media-overlay-label text-center px-1" style="color: #ff3b30;">
+              <span>apply</span>
+              <span class="text-[10px] text-white font-normal line-clamp-1">${w.titolo}</span>
+            </div>
+          </div>
+        `).join('');
+      } catch (e) {
+        status.textContent = 'Errore di connessione con il server locale Scarlet.';
+      }
+    }
+
+    function selezionaDaWallpaperEngine(w) {
+      if (!w.hd) {
+        alert('Attenzione: questo wallpaper è una scena compilata (.pkg) chiusa di Steam, quindi è disponibile solo la miniatura preview a bassa risoluzione. Scegli quelli con etichetta verde VIDEO HD o IMG HD per la qualità originale!');
+      }
+      const item = { tipo: w.tipo, url: w.url, thumb: w.thumb, titolo: w.titolo };
+      applicaMediaOggetto(item);
+      salvaNellaListaMedia(item);
+      chiudiSelettoreMedia();
+    }
+
+    function eliminaMedia(idx) {
+      let lista = JSON.parse(localStorage.getItem('scarlet_media_list_v2') || '[]');
+      lista.splice(idx, 1);
+      localStorage.setItem('scarlet_media_list_v2', JSON.stringify(lista));
+      deleteModeIdx = null;
+      renderMediaGrid();
+    }
+
+    function renderMediaGrid() {
+      const grid = document.getElementById('media-grid');
+      const lista = JSON.parse(localStorage.getItem('scarlet_media_list_v2') || '[]');
+      if (!lista.length) {
+        grid.innerHTML = '';
+        return;
+      }
+      grid.className = lista.length === 1 ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2 max-h-64 overflow-y-auto';
+
+      grid.innerHTML = lista.map((item, idx) => {
+        const isDelete = deleteModeIdx === idx;
+        return `
+          <div class="media-thumb"
+               onclick='${isDelete ? `eliminaMedia(${idx})` : `applicaMediaOggetto(${JSON.stringify(item)})`}'
+               oncontextmenu="event.preventDefault(); deleteModeIdx = (deleteModeIdx === ${idx} ? null : ${idx}); renderMediaGrid();">
+            <img src="${item.thumb}" />
+            <div class="media-overlay-label" style="color: ${isDelete ? '#ef4444' : '#ff3b30'}; ${isDelete ? 'opacity:1; background:rgba(0,0,0,0.65);' : ''}">
+              ${isDelete ? 'delete' : 'apply'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- OROLOGIO LIVE ---
+    function aggiornaOrologio() {
+      const now = new Date();
+      const is12 = document.querySelector('input[name="hourfmt"]:checked')?.value === '12';
+      const showTime = document.getElementById('cfg-dt-time').checked;
+      const showDate = document.getElementById('cfg-dt-date').checked;
+
+      const timeStr = showTime ? now.toLocaleTimeString('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: is12
+      }) : '';
+
+      const dateStr = showDate ? now.toLocaleDateString('it-IT', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      }) : '';
+
+      document.getElementById('clock-time-top').textContent = timeStr;
+      document.getElementById('clock-date-top').textContent = dateStr;
+      document.getElementById('clock-time-center').textContent = timeStr;
+      document.getElementById('clock-date-center').textContent = dateStr;
+    }
+    setInterval(aggiornaOrologio, 1000);
+
+    // --- APPLICAZIONE E SALVATAGGIO IMPOSTAZIONI ---
+    function applicaTutteImpostazioni() {
+      const root = document.documentElement;
+
+      const dtEnable = document.getElementById('cfg-dt-enable').checked;
+      const dtCenter = document.getElementById('cfg-dt-center').checked;
+      const dtOpacity = document.getElementById('cfg-dt-opacity').value;
+      const dtSize = document.getElementById('cfg-dt-size').value;
+
+      document.getElementById('num-dt-opacity').textContent = dtOpacity;
+      document.getElementById('num-dt-size').textContent = dtSize;
+      root.style.setProperty('--clock-opacity', dtOpacity / 100);
+      root.style.setProperty('--clock-scale', dtSize / 100);
+
+      document.getElementById('header-clock-wrap').classList.toggle('hidden', !dtEnable || dtCenter);
+      document.getElementById('center-clock-wrap').classList.toggle('hidden', !dtEnable || !dtCenter);
+
+      const sbEnable = document.getElementById('cfg-sb-enable').checked;
+      const sbOpacity = document.getElementById('cfg-sb-opacity').value;
+      document.getElementById('num-sb-opacity').textContent = sbOpacity;
+      root.style.setProperty('--search-opacity', sbOpacity / 100);
+      document.getElementById('searchbar-wrap').classList.toggle('hidden', !sbEnable);
+
+      const scEnable = document.getElementById('cfg-sc-enable').checked;
+      const scOpacity = document.getElementById('cfg-sc-opacity').value;
+      const scMode = document.querySelector('input[name="scmode"]:checked')?.value || 'both';
+      const scBlacklist = document.getElementById('cfg-sc-blacklist').checked;
+
+      document.getElementById('num-sc-opacity').textContent = scOpacity;
+      root.style.setProperty('--shortcuts-opacity', scOpacity / 100);
+      document.getElementById('shortcuts-wrap').classList.toggle('hidden', !scEnable);
+
+      document.querySelectorAll('.sc-item').forEach((el, i) => {
+        if (scMode === 'top') el.classList.toggle('hidden', i >= 2);
+        else if (scMode === 'manual') el.classList.toggle('hidden', i < 2);
+        else el.classList.remove('hidden');
+
+        if (scBlacklist && el.dataset.sc === 'lock') el.classList.add('hidden');
+      });
+
+      const atEnable = document.getElementById('cfg-at-enable').checked;
+      const themeMode = document.querySelector('input[name="thememode"]:checked')?.value || 'dark';
+      const colorTone = document.querySelector('input[name="colortone"]:checked')?.value || 'average';
+
+      if (atEnable && themeMode === 'light') {
+        document.body.classList.add('theme-light');
+      } else {
+        document.body.classList.remove('theme-light');
+      }
+      root.style.setProperty('--scarlet-accent', colorTone === 'complementary' ? '#ff3b30' : '#e07a82');
+
+      const sideOpacity = document.getElementById('cfg-side-opacity').value;
+      document.getElementById('num-side-opacity').textContent = sideOpacity;
+      root.style.setProperty('--side-btn-opacity', sideOpacity / 100);
+
+      aggiornaOrologio();
+
+      const state = {
+        dtEnable,
+        dtTime: document.getElementById('cfg-dt-time').checked,
+        hourFmt: document.querySelector('input[name="hourfmt"]:checked')?.value || '24',
+        dtDate: document.getElementById('cfg-dt-date').checked,
+        dtCenter,
+        dtOpacity,
+        dtSize,
+        sbEnable,
+        sbOpacity,
+        scEnable,
+        scMode,
+        scOpacity,
+        scBlacklist,
+        atEnable,
+        themeMode,
+        colorTone,
+        sideOpacity,
+        voiceEnable: document.getElementById('cfg-voice-enable').checked
+      };
+      localStorage.setItem('scarlet_cfg_v2', JSON.stringify(state));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedBgObj = JSON.parse(localStorage.getItem('scarlet_bg_obj') || 'null');
+      if (savedBgObj) applicaMediaOggetto(savedBgObj);
+
+      const savedCfg = JSON.parse(localStorage.getItem('scarlet_cfg_v2') || 'null');
+      if (savedCfg) {
+        document.getElementById('cfg-dt-enable').checked = savedCfg.dtEnable;
+        document.getElementById('cfg-dt-time').checked = savedCfg.dtTime;
+        const hRadio = document.querySelector(`input[name="hourfmt"][value="${savedCfg.hourFmt}"]`);
+        if (hRadio) hRadio.checked = true;
+        document.getElementById('cfg-dt-date').checked = savedCfg.dtDate;
+        document.getElementById('cfg-dt-center').checked = savedCfg.dtCenter;
+        document.getElementById('cfg-dt-opacity').value = savedCfg.dtOpacity;
+        document.getElementById('cfg-dt-size').value = savedCfg.dtSize;
+
+        document.getElementById('cfg-sb-enable').checked = savedCfg.sbEnable;
+        document.getElementById('cfg-sb-opacity').value = savedCfg.sbOpacity;
+
+        document.getElementById('cfg-sc-enable').checked = savedCfg.scEnable;
+        const sRadio = document.querySelector(`input[name="scmode"][value="${savedCfg.scMode}"]`);
+        if (sRadio) sRadio.checked = true;
+        document.getElementById('cfg-sc-opacity').value = savedCfg.scOpacity;
+        document.getElementById('cfg-sc-blacklist').checked = savedCfg.scBlacklist;
+
+        document.getElementById('cfg-at-enable').checked = savedCfg.atEnable;
+        const tRadio = document.querySelector(`input[name="thememode"][value="${savedCfg.themeMode}"]`);
+        if (tRadio) tRadio.checked = true;
+        const cRadio = document.querySelector(`input[name="colortone"][value="${savedCfg.colorTone}"]`);
+        if (cRadio) cRadio.checked = true;
+
+        document.getElementById('cfg-side-opacity').value = savedCfg.sideOpacity;
+        document.getElementById('cfg-voice-enable').checked = savedCfg.voiceEnable;
+      }
+      applicaTutteImpostazioni();
+    });
+
+    // --- NAVIGAZIONE E API SCARLET ---
+    function switchTab(tab) {
+      ['assistente', 'relazioni', 'progetti'].forEach(t => {
+        document.getElementById('sec-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.style.borderColor = 'transparent';
+        btn.classList.add('text-stone-400');
+      });
+      document.getElementById('sec-' + tab).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tab);
+      activeBtn.style.borderColor = 'var(--scarlet-accent)';
+      activeBtn.style.color = 'var(--scarlet-accent)';
+      activeBtn.classList.remove('text-stone-400');
+      if (tab !== 'assistente') caricaArchivio();
+    }
+
+    function parlaBrowser(testo) {
+      if (!document.getElementById('cfg-voice-enable').checked) return;
+      if ('speechSynthesis' in window) {
+        const msg = new SpeechSynthesisUtterance(testo);
+        msg.lang = 'it-IT';
+        window.speechSynthesis.speak(msg);
+      }
+    }
+
+    async function inviaComandoRapido(cmd) {
+      const box = document.getElementById('risposta-box');
+      box.classList.remove('hidden');
+      box.textContent = 'Esecuzione: ' + cmd + '...';
+      try {
+        const res = await fetch('/api/comando', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comando: cmd })
+        });
+        const data = await res.json();
+        box.textContent = 'Scarlet: ' + data.risposta;
+      } catch (e) {
+        box.textContent = 'PC non raggiungibile sulla rete locale.';
+      }
+    }
+
+    function inviaComandoTesto() {
+      const inp = document.getElementById('cmd-input');
+      if (!inp.value.trim()) return;
+      inviaComandoRapido(inp.value.trim());
+      inp.value = '';
+    }
+
+    function avviaRiconoscimentoVocale() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert('Il browser non supporta il riconoscimento vocale diretto.');
+        return;
+      }
+      const rec = new SpeechRecognition();
+      rec.lang = 'it-IT';
+      const status = document.getElementById('mic-status');
+      status.textContent = 'Sto ascoltando...';
+      rec.onresult = (event) => {
+        const frase = event.results[0][0].transcript;
+        status.textContent = 'Hai detto: "' + frase + '"';
+        inviaComandoRapido(frase);
+      };
+      rec.onerror = () => { status.textContent = 'Errore microfono, riprova.'; };
+      rec.start();
+    }
+
+    async function generaRelazione() {
+      const materia = document.getElementById('rel-materia').value;
+      const argomento = document.getElementById('rel-argomento').value.trim();
+      if (!argomento) return alert('Inserisci un argomento!');
+      const btn = document.getElementById('btn-gen-rel');
+      btn.disabled = true;
+      btn.textContent = 'Generazione in corso...';
+      try {
+        const res = await fetch('/api/genera_relazione', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ materia, argomento })
+        });
+        const data = await res.json();
+        alert(data.messaggio);
+        parlaBrowser(data.messaggio);
+        document.getElementById('rel-argomento').value = '';
+        caricaArchivio();
+      } catch (e) {
+        alert('Errore durante la generazione.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Genera Documento Word';
+      }
+    }
+
+    async function caricaArchivio() {
+      try {
+        const res = await fetch('/api/archivio');
+        const data = await res.json();
+
+        const listaRel = document.getElementById('lista-relazioni');
+        listaRel.innerHTML = data.relazioni.map(r => `
+          <div class="hub-card rounded-xl p-4 flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-red-600/25 text-red-300 border border-red-700/40">${r.materia}</span>
+              <h4 class="font-bold text-sm mt-1">${r.titolo}</h4>
+              <p class="text-xs text-stone-400">${r.percorso} • ${r.data}</p>
+            </div>
+          </div>
+        `).join('') || '<p class="text-sm text-stone-400">Nessuna relazione salvata.</p>';
+
+        const listaProj = document.getElementById('lista-progetti');
+        listaProj.innerHTML = data.progetti.map(p => `
+          <div class="hub-card rounded-xl p-4 space-y-2 relative">
+            <button onclick="eliminaProgetto(${p.id})" class="absolute top-3 right-3 text-stone-400 hover:text-red-400 text-xs font-bold">✕</button>
+            <span class="text-xs font-bold" style="color: var(--scarlet-accent);">${p.categoria}</span>
+            <h4 class="font-bold text-sm">${p.nome}</h4>
+            <p class="text-xs text-stone-300 whitespace-pre-line">${p.note}</p>
+            <p class="text-[11px] text-stone-400">Salvato il ${p.data}</p>
+          </div>
+        `).join('') || '<p class="text-sm text-stone-400">Nessun progetto salvato.</p>';
+      } catch (e) {}
+    }
+
+    async function salvaProgetto() {
+      const nome = document.getElementById('proj-nome').value.trim();
+      const categoria = document.getElementById('proj-cat').value.trim();
+      const note = document.getElementById('proj-note').value.trim();
+      if (!nome) return alert('Inserisci il nome del progetto!');
+      await fetch('/api/progetti', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, categoria, note })
+      });
+      document.getElementById('proj-nome').value = '';
+      document.getElementById('proj-cat').value = '';
+      document.getElementById('proj-note').value = '';
+      caricaArchivio();
+    }
+
+    async function eliminaProgetto(id) {
+      await fetch('/api/progetti/' + id, { method: 'DELETE' });
+      caricaArchivio();
+    }
+  </script>
+</body>
+</html>
