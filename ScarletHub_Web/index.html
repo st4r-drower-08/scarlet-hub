@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scarlet Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#141414" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      font-family: "Comic Sans MS", "Comic Sans", cursive, sans-serif !important;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --scarlet-accent: #e07a82;
+      --panel-bg: #242424;
+      --card-bg: #323232;
+      --row-bg: #2a2a2a;
+      --text-main: #f3f4f6;
+      --side-btn-opacity: 0.45;
+      --clock-opacity: 0.90;
+      --clock-scale: 1;
+      --search-opacity: 0.90;
+      --shortcuts-opacity: 0.90;
+    }
+
+    body.theme-light {
+      --panel-bg: #e5e5e5;
+      --card-bg: #d4d4d4;
+      --row-bg: #dcdcdc;
+      --text-main: #18181b;
+    }
+
+    body {
+      margin: 0;
+      background-color: #141414;
+      color: var(--text-main);
+      transition: background-color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    /* Layer sfondi HD fissati a tutto schermo */
+    #bg-media-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #bg-image-player,
+    #bg-video-player {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: high-quality;
+    }
+
+    #bg-yt-iframe {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 100vw;
+      height: 56.25vw;
+      min-height: 100vh;
+      min-width: 177.77vh;
+      transform: translate(-50%, -50%);
+      border: 0;
+      pointer-events: none;
+    }
+
+    #bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 12, 14, 0.38);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    body.theme-light #bg-overlay {
+      background: rgba(245, 245, 245, 0.35);
+    }
+
+    header, nav, main {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Bottoni laterali minimal (+ e ingranaggio) */
+    .floating-tool-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: #232323;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--scarlet-accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: var(--side-btn-opacity);
+      transition: opacity 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .floating-tool-btn:hover {
+      opacity: 1 !important;
+      border-color: var(--scarlet-accent);
+      transform: scale(1.04);
+    }
+
+    /* Drawer laterali */
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100vh;
+      width: 315px;
+      max-width: 92vw;
+      background: var(--panel-bg);
+      z-index: 50;
+      overflow-y: auto;
+      padding: 12px;
+      box-shadow: -8px 0 30px rgba(0, 0, 0, 0.65);
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+    }
+
+    .side-drawer.open {
+      transform: translateX(0);
+    }
+
+    .side-drawer::-webkit-scrollbar {
+      width: 5px;
+    }
+    .side-drawer::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 4px;
+    }
+
+    /* Sezioni impostazioni */
+    .cfg-section {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .cfg-title {
+      color: var(--scarlet-accent);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .cfg-row {
+      background: var(--row-bg);
+      border-radius: 9px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .cfg-sub-pill {
+      background: var(--row-bg);
+      border-radius: 9px;
+      padding: 7px 14px;
+      margin: 8px auto 0 auto;
+      width: 86%;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .scarlet-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 2px solid var(--scarlet-accent);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .scarlet-check:checked {
+      background: var(--scarlet-accent);
+    }
+
+    .scarlet-radio {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #e5e7eb;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .scarlet-radio:checked {
+      border-color: var(--scarlet-accent);
+      background: radial-gradient(circle, var(--scarlet-accent) 45%, transparent 52%);
+    }
+
+    .slider-box {
+      background: var(--row-bg);
+      border-radius: 9px;
+      padding: 8px 12px 10px 12px;
+      margin-top: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slider-big-num {
+      position: absolute;
+      right: 10px;
+      top: 2px;
+      font-size: 32px;
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    body.theme-light .slider-big-num {
+      color: rgba(0, 0, 0, 0.1);
+    }
+
+    .scarlet-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: #1c1c1c;
+      outline: none;
+      margin-top: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .scarlet-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--scarlet-accent);
+      cursor: pointer;
+    }
+
+    /* Media Thumb */
+    .media-thumb {
+      position: relative;
+      height: 74px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #181818;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .media-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .media-thumb:hover img {
+      transform: scale(1.04);
+      filter: brightness(0.45);
+    }
+
+    .media-overlay-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      user-select: none;
+    }
+
+    .media-thumb:hover .media-overlay-label {
+      opacity: 1;
+    }
+
+    .add-media-btn {
+      width: 100%;
+      background: #3a3a3a;
+      color: var(--scarlet-accent);
+      font-weight: 800;
+      font-size: 15px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      margin-top: 8px;
+    }
+
+    .add-media-btn:hover {
+      background: #464646;
+    }
+
+    .hub-card {
+      background: rgba(30, 30, 32, 0.80);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(224, 122, 130, 0.25);
+    }
+
+    body.theme-light .hub-card {
+      background: rgba(240, 240, 242, 0.85);
+      border-color: rgba(220, 38, 38, 0.3);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Contenitore Sfondi HD -->
+  <div id="bg-media-container">
+    <img id="bg-image-player" class="hidden" alt="" />
+    <video id="bg-video-player" class="hidden" autoplay loop muted playsinline></video>
+    <iframe id="bg-yt-iframe" class="hidden" allow="autoplay; encrypted-media"></iframe>
+  </div>
+  <div id="bg-overlay"></div>
+
+  <!-- Header -->
+  <header class="bg-black/60 backdrop-blur-md border-b border-white/10 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-3 h-3 rounded-full bg-red-600 shadow-[0_0_10px_#dc2626] animate-pulse"></div>
+      <h1 class="text-xl font-bold tracking-wide" style="color: var(--scarlet-accent);">SCARLET <span class="text-stone-400 font-normal text-sm">HUB</span></h1>
+    </div>
+
+    <div id="header-clock-wrap" style="opacity: var(--clock-opacity); transform: scale(var(--clock-scale));" class="text-right">
+      <div id="clock-time-top" class="text-lg font-bold leading-none" style="color: var(--scarlet-accent);"></div>
+      <div id="clock-date-top" class="text-[11px] text-stone-400 mt-0.5"></div>
+    </div>
+  </header>
+
+  <!-- Navigazione Tab -->
+  <nav class="flex bg-black/40 backdrop-blur-sm border-b border-white/10 px-4">
+    <button onclick="switchTab('home')" id="tab-home" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2" style="border-color: var(--scarlet-accent); color: var(--scarlet-accent);">Dashboard</button>
+    <button onclick="switchTab('appunti')" id="tab-appunti" class="tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-stone-400 hover:text-stone-200">Progetti &amp; Note</button>
+  </nav>
+
+  <!-- Contenuto Principale -->
+  <main class="flex-1 p-5 max-w-4xl w-full mx-auto pb-28 flex flex-col justify-center">
+
+    <!-- OROLOGIO CENTRALE -->
+    <div id="center-clock-wrap" class="hidden text-center my-5 select-none" style="opacity: var(--clock-opacity); transform: scale(var(--clock-scale));">
+      <div id="clock-time-center" class="text-5xl sm:text-6xl font-bold tracking-wider" style="color: var(--scarlet-accent);"></div>
+      <div id="clock-date-center" class="text-sm text-stone-300 mt-1"></div>
+    </div>
+
+    <!-- SEZIONE 1: DASHBOARD PRINCIPALE -->
+    <section id="sec-home" class="space-y-5">
+      <div id="searchbar-wrap" style="opacity: var(--search-opacity);" class="hub-card rounded-2xl p-6 text-center space-y-4 shadow-xl transition-opacity">
+        <div class="flex items-center justify-center gap-3">
+          <button id="mic-btn" onclick="avviaRicercaVocale()" title="Ricerca Vocale" class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 text-white font-bold shadow-lg shadow-red-600/30 transition transform active:scale-95 flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </button>
+
+          <select id="search-engine" class="bg-black/65 border border-white/15 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-stone-100 focus:outline-none">
+            <option value="google">Google</option>
+            <option value="youtube">YouTube</option>
+            <option value="github">GitHub</option>
+            <option value="wikipedia">Wikipedia</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2 max-w-xl mx-auto">
+          <input id="search-input" type="text" placeholder="Cerca sul web o incolla un URL..." class="flex-1 bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 placeholder-stone-400 focus:outline-none focus:border-red-500" onkeydown="if(event.key==='Enter') eseguiRicerca()" />
+          <button onclick="eseguiRicerca()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Vai</button>
+        </div>
+        <p id="mic-status" class="text-xs text-stone-400 hidden"></p>
+      </div>
+
+      <!-- SHORTCUTS PERSONALIZZABILI -->
+      <div id="shortcuts-wrap" style="opacity: var(--shortcuts-opacity);" class="space-y-3 transition-opacity">
+        <div id="shortcuts-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div class="text-center">
+          <button onclick="apriModalShortcut()" class="text-xs text-stone-300 hover:text-white bg-black/50 px-3 py-1.5 rounded-lg border border-white/10 transition">+ Aggiungi Scorciatoia</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONE 2: ARCHIVIO PROGETTI & NOTE (SALVATO SU OGNI DISPOSITIVO) -->
+    <section id="sec-appunti" class="hidden space-y-5">
+      <div class="hub-card rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold" style="color: var(--scarlet-accent);">Nuovo Progetto / Appunto Rapido</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="proj-nome" type="text" placeholder="Titolo (es. Schema Arduino / Appunti)" class="bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none" />
+          <input id="proj-cat" type="text" placeholder="Categoria (es. Scuola, Gaming, Codice)" class="bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none" />
+        </div>
+        <textarea id="proj-note" rows="3" placeholder="Scrivi qui appunti, link, liste o promemoria..." class="w-full bg-black/65 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-stone-100 focus:outline-none"></textarea>
+        <button onclick="salvaProgetto()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">Salva sul Dispositivo</button>
+      </div>
+
+      <div id="lista-progetti" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+  </main>
+
+  <!-- BOTTONI FLOTTANTI IN BASSO A DESTRA (+ SFONDI E INGRANAGGIO IMPOSTAZIONI) -->
+  <div class="fixed bottom-4 right-4 flex flex-col gap-2 z-40">
+    <button onclick="toggleDrawer('drawer-media')" title="Sfondi" class="floating-tool-btn">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
+    </button>
+
+    <button onclick="toggleDrawer('drawer-settings')" title="Impostazioni" class="floating-tool-btn">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- BACKDROP -->
+  <div id="drawer-backdrop" onclick="chiudiTuttiDrawer()" class="hidden fixed inset-0 bg-black/40 z-40"></div>
+
+  <!-- DRAWER 1: IMPOSTAZIONI -->
+  <aside id="drawer-settings" class="side-drawer">
+
+    <!-- DATE & TIME -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">DATE &amp; TIME</span>
+        <input id="cfg-dt-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-row">
+        <span>time (it-IT):</span>
+        <input id="cfg-dt-time" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-sub-pill">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>12 Hour:</span>
+          <input type="radio" name="hourfmt" value="12" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>24 Hour:</span>
+          <input type="radio" name="hourfmt" value="24" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+
+      <div class="cfg-sub-pill justify-between">
+        <span>show date:</span>
+        <input id="cfg-dt-date" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-row">
+        <span>center clock:</span>
+        <input id="cfg-dt-center" type="checkbox" class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">opacity:</div>
+        <div id="num-dt-opacity" class="slider-big-num">90</div>
+        <input id="cfg-dt-opacity" type="range" min="10" max="100" value="90" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">size:</div>
+        <div id="num-dt-size" class="slider-big-num">100</div>
+        <input id="cfg-dt-size" type="range" min="60" max="160" value="100" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+    </div>
+
+    <!-- SEARCHBAR -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">SEARCHBAR</span>
+        <input id="cfg-sb-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">opacity:</div>
+        <div id="num-sb-opacity" class="slider-big-num">90</div>
+        <input id="cfg-sb-opacity" type="range" min="15" max="100" value="90" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+    </div>
+
+    <!-- SHORTCUTS -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">SHORTCUTS</span>
+        <input id="cfg-sc-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="slider-box">
+        <div class="text-xs font-bold">opacity:</div>
+        <div id="num-sc-opacity" class="slider-big-num">90</div>
+        <input id="cfg-sc-opacity" type="range" min="15" max="100" value="90" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+    </div>
+
+    <!-- AUTO THEME -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">AUTO THEME</span>
+        <input id="cfg-at-enable" type="checkbox" checked class="scarlet-check" onchange="applicaTutteImpostazioni()" />
+      </div>
+
+      <div class="cfg-sub-pill">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>dark:</span>
+          <input type="radio" name="thememode" value="dark" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>light:</span>
+          <input type="radio" name="thememode" value="light" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+
+      <div class="cfg-sub-pill">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>average:</span>
+          <input type="radio" name="colortone" value="average" checked class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <span>complementary:</span>
+          <input type="radio" name="colortone" value="complementary" class="scarlet-radio" onchange="applicaTutteImpostazioni()" />
+        </label>
+      </div>
+    </div>
+
+    <!-- MISCELLANEOUS -->
+    <div class="cfg-section">
+      <div class="flex items-center justify-between">
+        <span class="cfg-title">MISCELLANEOUS</span>
+      </div>
+
+      <div class="slider-box border border-[#e07a82]/50">
+        <div class="text-xs font-bold">side button opacity:</div>
+        <div id="num-side-opacity" class="slider-big-num">45</div>
+        <input id="cfg-side-opacity" type="range" min="10" max="100" value="45" class="scarlet-slider" oninput="applicaTutteImpostazioni()" />
+      </div>
+
+      <button onclick="apriSelettoreMedia()" class="add-media-btn">
+        add media
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- DRAWER 2: SFONDI / MEDIA -->
+  <aside id="drawer-media" class="side-drawer flex flex-col justify-between" style="width: 280px;">
+    <div class="flex items-center justify-between text-xs text-stone-400 pb-2">
+      <span>Click: apply • Tasto destro: delete</span>
+      <button onclick="resetSfondo()" class="text-[#e07a82] hover:underline font-bold">reset</button>
+    </div>
+
+    <div class="flex-1"></div>
+
+    <div class="space-y-2.5 pt-3">
+      <div id="media-grid" class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto"></div>
+      <button onclick="apriSelettoreMedia()" class="add-media-btn">
+        add media
+      </button>
+    </div>
+  </aside>
+
+  <!-- POPUP ADD MEDIA (FILE LOCALE / YOUTUBE / LINK DIRETTO HD) -->
+  <div id="modal-add-media" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+    <div class="bg-[#242424] border border-[#e07a82]/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+        <h3 class="text-base font-bold uppercase" style="color: var(--scarlet-accent);">add media (HD)</h3>
+        <button onclick="chiudiSelettoreMedia()" class="text-stone-400 hover:text-red-400 font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2.5">
+        <button onclick="document.getElementById('media-file-input').click()" class="bg-[#323232] hover:bg-[#3d3d3d] border border-white/10 rounded-xl p-3 text-left flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold" style="color: var(--scarlet-accent);">1. File dal dispositivo</div>
+            <div class="text-xs text-stone-400">Foto, GIF o Video (.mp4 / .webm) dal tuo PC o telefono</div>
+          </div>
+          <span class="text-lg">📁</span>
+        </button>
+
+        <button onclick="mostraBoxUrl('youtube')" class="bg-[#323232] hover:bg-[#3d3d3d] border border-white/10 rounded-xl p-3 text-left flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold" style="color: var(--scarlet-accent);">2. Link YouTube (Sfondo Animato)</div>
+            <div class="text-xs text-stone-400">Riproduce qualsiasi video/loop YouTube in HD</div>
+          </div>
+          <span class="text-lg">▶️</span>
+        </button>
+
+        <button onclick="mostraBoxUrl('direct')" class="bg-[#323232] hover:bg-[#3d3d3d] border border-white/10 rounded-xl p-3 text-left flex items-center justify-between transition">
+          <div>
+            <div class="text-sm font-bold" style="color: var(--scarlet-accent);">3. Link Diretto Immagine o Video HD</div>
+            <div class="text-xs text-stone-400">Incolla URL diretto (.jpg, .png, .webp, .mp4)</div>
+          </div>
+          <span class="text-lg">🌐</span>
+        </button>
+      </div>
+
+      <input id="media-file-input" type="file" accept="image/*,video/mp4,video/webm" class="hidden" onchange="aggiungiMediaLocale(event)" />
+
+      <!-- Box Input URL -->
+      <div id="box-url-input" class="hidden bg-[#1b1b1b] p-3 rounded-xl space-y-2 border border-white/10">
+        <label id="url-input-label" class="text-xs font-bold text-stone-300 block">Incolla link:</label>
+        <div class="flex gap-2">
+          <input id="media-url-field" type="text" placeholder="https://..." class="flex-1 bg-[#2a2a2a] border border-white/15 rounded-lg px-3 py-2 text-xs text-stone-100 focus:outline-none" />
+          <button onclick="confermaUrlMedia()" class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2 rounded-lg text-xs">apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP AGGIUNGI SCORCIATOIA -->
+  <div id="modal-shortcut" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+    <div class="bg-[#242424] border border-[#e07a82]/40 rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold uppercase" style="color: var(--scarlet-accent);">Nuova Scorciatoia</h3>
+        <button onclick="document.getElementById('modal-shortcut').classList.add('hidden')" class="text-stone-400 hover:text-red-400 font-bold">✕</button>
+      </div>
+      <input id="sc-name-input" type="text" placeholder="Nome (es. YouTube, Spotify, GitHub)" class="w-full bg-[#1b1b1b] border border-white/15 rounded-lg px-3 py-2 text-xs text-stone-100 focus:outline-none" />
+      <input id="sc-url-input" type="text" placeholder="Link (es. https://youtube.com)" class="w-full bg-[#1b1b1b] border border-white/15 rounded-lg px-3 py-2 text-xs text-stone-100 focus:outline-none" />
+      <button onclick="aggiungiShortcut()" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold py-2 rounded-lg text-xs">Salva Scorciatoia</button>
+    </div>
+  </div>
+
+  <script>
+    // --- DRAWER E MODAL ---
+    function toggleDrawer(id) {
+      const target = document.getElementById(id);
+      const isOpen = target.classList.contains('open');
+      chiudiTuttiDrawer();
+      if (!isOpen) {
+        target.classList.add('open');
+        document.getElementById('drawer-backdrop').classList.remove('hidden');
+        if (id === 'drawer-media') renderMediaGrid();
+      }
+    }
+
+    function chiudiTuttiDrawer() {
+      document.getElementById('drawer-settings').classList.remove('open');
+      document.getElementById('drawer-media').classList.remove('open');
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+    }
+
+    let urlModalMode = 'youtube';
+
+    function apriSelettoreMedia() {
+      document.getElementById('box-url-input').classList.add('hidden');
+      document.getElementById('modal-add-media').classList.remove('hidden');
+    }
+
+    function chiudiSelettoreMedia() {
+      document.getElementById('modal-add-media').classList.add('hidden');
+    }
+
+    function mostraBoxUrl(mode) {
+      urlModalMode = mode;
+      const box = document.getElementById('box-url-input');
+      const lbl = document.getElementById('url-input-label');
+      const inp = document.getElementById('media-url-field');
+      lbl.textContent = mode === 'youtube' ? 'Incolla URL video YouTube:' : 'Incolla link diretto (.jpg, .png, .mp4):';
+      inp.placeholder = mode === 'youtube' ? 'https://www.youtube.com/watch?v=...' : 'https://esempio.com/sfondo.jpg';
+      inp.value = '';
+      box.classList.remove('hidden');
+    }
+
+    // --- GESTIONE SFONDI HD ---
+    let deleteModeIdx = null;
+
+    function applicaMediaOggetto(item) {
+      const imgEl = document.getElementById('bg-image-player');
+      const videoEl = document.getElementById('bg-video-player');
+      const ytEl = document.getElementById('bg-yt-iframe');
+
+      imgEl.classList.add('hidden');
+      imgEl.removeAttribute('src');
+      videoEl.classList.add('hidden');
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      ytEl.classList.add('hidden');
+      ytEl.src = '';
+
+      if (!item) {
+        localStorage.removeItem('scarlet_standalone_bg');
+        return;
+      }
+
+      if (item.tipo === 'youtube') {
+        ytEl.src = `https://www.youtube.com/embed/${item.ytId}?autoplay=1&mute=1&controls=0&loop=1&playlist=${item.ytId}&playsinline=1&rel=0&vq=hd1080`;
+        ytEl.classList.remove('hidden');
+      } else if (item.tipo === 'video') {
+        videoEl.src = item.url;
+        videoEl.classList.remove('hidden');
+        videoEl.play().catch(() => {});
+      } else {
+        imgEl.src = item.url;
+        imgEl.classList.remove('hidden');
+      }
+
+      try {
+        if (!item.url.startsWith('blob:')) {
+          localStorage.setItem('scarlet_standalone_bg', JSON.stringify(item));
+        }
+      } catch (e) {}
+    }
+
+    function resetSfondo() {
+      applicaMediaOggetto(null);
+    }
+
+    function salvaNellaListaMedia(item) {
+      if (item.url.startsWith('blob:')) return;
+      let lista = JSON.parse(localStorage.getItem('scarlet_standalone_media_list') || '[]');
+      lista = lista.filter(x => x.url !== item.url);
+      lista.unshift(item);
+      if (lista.length > 10) lista.pop();
+      try {
+        localStorage.setItem('scarlet_standalone_media_list', JSON.stringify(lista));
+      } catch (e) {}
+      renderMediaGrid();
+    }
+
+    function aggiungiMediaLocale(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.type.startsWith('video/')) {
+        const blobUrl = URL.createObjectURL(file);
+        applicaMediaOggetto({ tipo: 'video', url: blobUrl });
+        chiudiSelettoreMedia();
+      } else {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const item = { tipo: 'image', url: e.target.result, thumb: e.target.result };
+          applicaMediaOggetto(item);
+          salvaNellaListaMedia(item);
+          chiudiSelettoreMedia();
+        };
+        reader.readAsDataURL(file);
+      }
+      event.target.value = '';
+    }
+
+    function estraiIdYoutube(url) {
+      const reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+      const match = url.match(reg);
+      return match ? match[1] : null;
+    }
+
+    function confermaUrlMedia() {
+      const raw = document.getElementById('media-url-field').value.trim();
+      if (!raw) return;
+
+      if (urlModalMode === 'youtube') {
+        const ytId = estraiIdYoutube(raw);
+        if (!ytId) return alert('Link YouTube non valido!');
+        const item = {
+          tipo: 'youtube',
+          ytId: ytId,
+          url: raw,
+          thumb: `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`
+        };
+        applicaMediaOggetto(item);
+        salvaNellaListaMedia(item);
+      } else {
+        const isVid = /\.(mp4|webm|ogg)(\?.*)?$/i.test(raw);
+        const item = {
+          tipo: isVid ? 'video' : 'image',
+          url: raw,
+          thumb: isVid ? 'https://cdn-icons-png.flaticon.com/512/1179/1179120.png' : raw
+        };
+        applicaMediaOggetto(item);
+        salvaNellaListaMedia(item);
+      }
+      chiudiSelettoreMedia();
+    }
+
+    function eliminaMedia(idx) {
+      let lista = JSON.parse(localStorage.getItem('scarlet_standalone_media_list') || '[]');
+      lista.splice(idx, 1);
+      localStorage.setItem('scarlet_standalone_media_list', JSON.stringify(lista));
+      deleteModeIdx = null;
+      renderMediaGrid();
+    }
+
+    function renderMediaGrid() {
+      const grid = document.getElementById('media-grid');
+      const lista = JSON.parse(localStorage.getItem('scarlet_standalone_media_list') || '[]');
+      grid.innerHTML = '';
+      if (!lista.length) return;
+      grid.className = lista.length === 1 ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2 max-h-64 overflow-y-auto';
+
+      lista.forEach((item, idx) => {
+        const isDelete = deleteModeIdx === idx;
+        const card = document.createElement('div');
+        card.className = 'media-thumb';
+        card.innerHTML = `
+          <img src="${item.thumb}" />
+          <div class="media-overlay-label" style="color: ${isDelete ? '#ef4444' : '#ff3b30'}; ${isDelete ? 'opacity:1; background:rgba(0,0,0,0.65);' : ''}">
+            ${isDelete ? 'delete' : 'apply'}
+          </div>
+        `;
+        card.onclick = () => {
+          if (isDelete) eliminaMedia(idx);
+          else applicaMediaOggetto(item);
+        };
+        card.oncontextmenu = (e) => {
+          e.preventDefault();
+          deleteModeIdx = (deleteModeIdx === idx ? null : idx);
+          renderMediaGrid();
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    // --- SHORTCUTS DINAMICHE ---
+    const DEFAULT_SHORTCUTS = [
+      { name: 'YouTube', url: 'https://www.youtube.com' },
+      { name: 'Spotify', url: 'https://open.spotify.com' },
+      { name: 'GitHub', url: 'https://github.com' },
+      { name: 'itch.io', url: 'https://itch.io' }
+    ];
+
+    function getShortcuts() {
+      return JSON.parse(localStorage.getItem('scarlet_shortcuts') || JSON.stringify(DEFAULT_SHORTCUTS));
+    }
+
+    function renderShortcuts() {
+      const grid = document.getElementById('shortcuts-grid');
+      const list = getShortcuts();
+      grid.innerHTML = '';
+      list.forEach((sc, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'relative group';
+        wrap.innerHTML = `
+          <a href="${sc.url}" target="_blank" rel="noopener noreferrer" class="block hub-card hover:border-red-500/70 p-3.5 rounded-xl text-xs font-bold text-center transition truncate">
+            ${sc.name}
+          </a>
+          <button onclick="rimuoviShortcut(${idx})" title="Rimuovi" class="hidden group-hover:flex absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] items-center justify-center font-bold">✕</button>
+        `;
+        grid.appendChild(wrap);
+      });
+    }
+
+    function apriModalShortcut() {
+      document.getElementById('sc-name-input').value = '';
+      document.getElementById('sc-url-input').value = '';
+      document.getElementById('modal-shortcut').classList.remove('hidden');
+    }
+
+    function aggiungiShortcut() {
+      const name = document.getElementById('sc-name-input').value.trim();
+      let url = document.getElementById('sc-url-input').value.trim();
+      if (!name || !url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const list = getShortcuts();
+      list.push({ name, url });
+      localStorage.setItem('scarlet_shortcuts', JSON.stringify(list));
+      document.getElementById('modal-shortcut').classList.add('hidden');
+      renderShortcuts();
+    }
+
+    function rimuoviShortcut(idx) {
+      const list = getShortcuts();
+      list.splice(idx, 1);
+      localStorage.setItem('scarlet_shortcuts', JSON.stringify(list));
+      renderShortcuts();
+    }
+
+    // --- RICERCA WEB & VOCALE ---
+    function eseguiRicerca() {
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) return;
+      if (/^https?:\/\//i.test(q) || (/^[a-zA-Z0-9-]+\.[a-zA-Z]{2,}/.test(q) && !q.includes(' '))) {
+        const dest = /^https?:\/\//i.test(q) ? q : 'https://' + q;
+        window.open(dest, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      const engine = document.getElementById('search-engine').value;
+      const urls = {
+        google: `https://www.google.com/search?q=${encodeURIComponent(q)}`,
+        youtube: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
+        github: `https://github.com/search?q=${encodeURIComponent(q)}`,
+        wikipedia: `https://it.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(q)}`
+      };
+      window.open(urls[engine], '_blank', 'noopener,noreferrer');
+    }
+
+    function avviaRicercaVocale() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert('Riconoscimento vocale non supportato su questo browser.');
+      const rec = new SpeechRecognition();
+      rec.lang = 'it-IT';
+      const st = document.getElementById('mic-status');
+      st.textContent = 'Sto ascoltando...';
+      st.classList.remove('hidden');
+      rec.onresult = (e) => {
+        const frase = e.results[0][0].transcript;
+        document.getElementById('search-input').value = frase;
+        st.textContent = 'Ricerca: "' + frase + '"';
+        eseguiRicerca();
+      };
+      rec.onerror = () => { st.textContent = 'Errore microfono.'; };
+      rec.start();
+    }
+
+    // --- PROGETTI & APPUNTI ---
+    function salvaProgetto() {
+      const nome = document.getElementById('proj-nome').value.trim();
+      const categoria = document.getElementById('proj-cat').value.trim() || 'Generale';
+      const note = document.getElementById('proj-note').value.trim();
+      if (!nome) return alert('Inserisci un titolo!');
+      const list = JSON.parse(localStorage.getItem('scarlet_notes') || '[]');
+      list.unshift({
+        id: Date.now(),
+        nome,
+        categoria,
+        note,
+        data: new Date().toLocaleDateString('it-IT')
+      });
+      localStorage.setItem('scarlet_notes', JSON.stringify(list));
+      document.getElementById('proj-nome').value = '';
+      document.getElementById('proj-cat').value = '';
+      document.getElementById('proj-note').value = '';
+      renderProgetti();
+    }
+
+    function eliminaProgetto(id) {
+      let list = JSON.parse(localStorage.getItem('scarlet_notes') || '[]');
+      list = list.filter(x => x.id !== id);
+      localStorage.setItem('scarlet_notes', JSON.stringify(list));
+      renderProgetti();
+    }
+
+    function renderProgetti() {
+      const grid = document.getElementById('lista-progetti');
+      const list = JSON.parse(localStorage.getItem('scarlet_notes') || '[]');
+      grid.innerHTML = list.map(p => `
+        <div class="hub-card rounded-xl p-4 space-y-2 relative">
+          <button onclick="eliminaProgetto(${p.id})" class="absolute top-3 right-3 text-stone-400 hover:text-red-400 text-xs font-bold">✕</button>
+          <span class="text-xs font-bold" style="color: var(--scarlet-accent);">${p.categoria}</span>
+          <h4 class="font-bold text-sm">${p.nome}</h4>
+          <p class="text-xs text-stone-300 whitespace-pre-line">${p.note}</p>
+          <p class="text-[11px] text-stone-400">Salvato il ${p.data}</p>
+        </div>
+      `).join('') || '<p class="text-sm text-stone-400">Nessun appunto salvato su questo dispositivo.</p>';
+    }
+
+    // --- OROLOGIO & IMPOSTAZIONI ---
+    function aggiornaOrologio() {
+      const now = new Date();
+      const is12 = document.querySelector('input[name="hourfmt"]:checked')?.value === '12';
+      const showTime = document.getElementById('cfg-dt-time').checked;
+      const showDate = document.getElementById('cfg-dt-date').checked;
+
+      const timeStr = showTime ? now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', hour12: is12 }) : '';
+      const dateStr = showDate ? now.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+      document.getElementById('clock-time-top').textContent = timeStr;
+      document.getElementById('clock-date-top').textContent = dateStr;
+      document.getElementById('clock-time-center').textContent = timeStr;
+      document.getElementById('clock-date-center').textContent = dateStr;
+    }
+    setInterval(aggiornaOrologio, 1000);
+
+    function applicaTutteImpostazioni() {
+      const root = document.documentElement;
+      const dtEnable = document.getElementById('cfg-dt-enable').checked;
+      const dtCenter = document.getElementById('cfg-dt-center').checked;
+      const dtOpacity = document.getElementById('cfg-dt-opacity').value;
+      const dtSize = document.getElementById('cfg-dt-size').value;
+
+      document.getElementById('num-dt-opacity').textContent = dtOpacity;
+      document.getElementById('num-dt-size').textContent = dtSize;
+      root.style.setProperty('--clock-opacity', dtOpacity / 100);
+      root.style.setProperty('--clock-scale', dtSize / 100);
+      document.getElementById('header-clock-wrap').classList.toggle('hidden', !dtEnable || dtCenter);
+      document.getElementById('center-clock-wrap').classList.toggle('hidden', !dtEnable || !dtCenter);
+
+      const sbEnable = document.getElementById('cfg-sb-enable').checked;
+      const sbOpacity = document.getElementById('cfg-sb-opacity').value;
+      document.getElementById('num-sb-opacity').textContent = sbOpacity;
+      root.style.setProperty('--search-opacity', sbOpacity / 100);
+      document.getElementById('searchbar-wrap').classList.toggle('hidden', !sbEnable);
+
+      const scEnable = document.getElementById('cfg-sc-enable').checked;
+      const scOpacity = document.getElementById('cfg-sc-opacity').value;
+      document.getElementById('num-sc-opacity').textContent = scOpacity;
+      root.style.setProperty('--shortcuts-opacity', scOpacity / 100);
+      document.getElementById('shortcuts-wrap').classList.toggle('hidden', !scEnable);
+
+      const atEnable = document.getElementById('cfg-at-enable').checked;
+      const themeMode = document.querySelector('input[name="thememode"]:checked')?.value || 'dark';
+      const colorTone = document.querySelector('input[name="colortone"]:checked')?.value || 'average';
+      document.body.classList.toggle('theme-light', atEnable && themeMode === 'light');
+      root.style.setProperty('--scarlet-accent', colorTone === 'complementary' ? '#ff3b30' : '#e07a82');
+
+      const sideOpacity = document.getElementById('cfg-side-opacity').value;
+      document.getElementById('num-side-opacity').textContent = sideOpacity;
+      root.style.setProperty('--side-btn-opacity', sideOpacity / 100);
+
+      aggiornaOrologio();
+
+      localStorage.setItem('scarlet_standalone_cfg', JSON.stringify({
+        dtEnable,
+        dtTime: document.getElementById('cfg-dt-time').checked,
+        hourFmt: document.querySelector('input[name="hourfmt"]:checked')?.value || '24',
+        dtDate: document.getElementById('cfg-dt-date').checked,
+        dtCenter,
+        dtOpacity,
+        dtSize,
+        sbEnable,
+        sbOpacity,
+        scEnable,
+        scOpacity,
+        atEnable,
+        themeMode,
+        colorTone,
+        sideOpacity
+      }));
+    }
+
+    function switchTab(tab) {
+      ['home', 'appunti'].forEach(t => {
+        document.getElementById('sec-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-' + t);
+        btn.style.borderColor = 'transparent';
+        btn.classList.add('text-stone-400');
+      });
+      document.getElementById('sec-' + tab).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-' + tab);
+      activeBtn.style.borderColor = 'var(--scarlet-accent)';
+      activeBtn.style.color = 'var(--scarlet-accent)';
+      activeBtn.classList.remove('text-stone-400');
+      if (tab === 'appunti') renderProgetti();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedBg = JSON.parse(localStorage.getItem('scarlet_standalone_bg') || 'null');
+      if (savedBg) applicaMediaOggetto(savedBg);
+
+      const savedCfg = JSON.parse(localStorage.getItem('scarlet_standalone_cfg') || 'null');
+      if (savedCfg) {
+        document.getElementById('cfg-dt-enable').checked = savedCfg.dtEnable;
+        document.getElementById('cfg-dt-time').checked = savedCfg.dtTime;
+        const hRadio = document.querySelector(`input[name="hourfmt"][value="${savedCfg.hourFmt}"]`);
+        if (hRadio) hRadio.checked = true;
+        document.getElementById('cfg-dt-date').checked = savedCfg.dtDate;
+        document.getElementById('cfg-dt-center').checked = savedCfg.dtCenter;
+        document.getElementById('cfg-dt-opacity').value = savedCfg.dtOpacity;
+        document.getElementById('cfg-dt-size').value = savedCfg.dtSize;
+        document.getElementById('cfg-sb-enable').checked = savedCfg.sbEnable;
+        document.getElementById('cfg-sb-opacity').value = savedCfg.sbOpacity;
+        document.getElementById('cfg-sc-enable').checked = savedCfg.scEnable;
+        document.getElementById('cfg-sc-opacity').value = savedCfg.scOpacity;
+        document.getElementById('cfg-at-enable').checked = savedCfg.atEnable;
+        const tRadio = document.querySelector(`input[name="thememode"][value="${savedCfg.themeMode}"]`);
+        if (tRadio) tRadio.checked = true;
+        const cRadio = document.querySelector(`input[name="colortone"][value="${savedCfg.colorTone}"]`);
+        if (cRadio) cRadio.checked = true;
+        document.getElementById('cfg-side-opacity').value = savedCfg.sideOpacity;
+      }
+
+      renderShortcuts();
+      applicaTutteImpostazioni();
+    });
+  </script>
+</body>
+</html>

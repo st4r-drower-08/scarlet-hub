@@ -1,0 +1,8 @@
+{
+  "name": "Scarlet Hub",
+  "short_name": "Scarlet",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#e07a82"
+}
