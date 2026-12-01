@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.st4rdrower.scarlet">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -11,7 +10,6 @@
         android:label="Scarlet"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <!-- Schermata principale quando apri l'app dall'icona -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -21,7 +19,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Ricevitore di sistema per sostituire Gemini come Assistente Digitale -->
         <activity
             android:name=".AssistActivity"
             android:exported="true"
